@@ -27,6 +27,12 @@ auto main(int argc, char *argv[]) -> int {
             .default_value(std::filesystem::current_path() / "project.yaml");
     }
     program.add_subparser(buildParser);
+    program.add_description("Modern build engine built in C++.");
+
+    if (argc == 1) {
+        std::cout << program;
+        return 0;
+    }
 
     try {
         program.parse_args(argc, argv);
