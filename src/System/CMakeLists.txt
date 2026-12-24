@@ -11,3 +11,13 @@ target_sources(lattice_system
             "${PROJECT_SOURCE_DIR}/modules/System/Command.cppm"
             "${PROJECT_SOURCE_DIR}/modules/System/Process.cppm"
 )
+
+set_target_properties(lattice_system PROPERTIES
+    EXPORT_NAME System
+)
+
+install(
+    TARGETS lattice_system
+    EXPORT LatticeTargets
+    FILE_SET CXX_MODULES DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}/Lattice/modules"
+)

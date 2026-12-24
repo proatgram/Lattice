@@ -35,5 +35,15 @@ target_link_libraries(lattice_object
         yaml-cpp::yaml-cpp
 )
 
+set_target_properties(lattice_object PROPERTIES
+    EXPORT_NAME Object
+)
+
+install(
+    TARGETS lattice_object
+    EXPORT LatticeTargets
+    FILE_SET CXX_MODULES DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}/Lattice/modules"
+)
+
 add_subdirectory(Capabilities)
 add_subdirectory(Properties)

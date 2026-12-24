@@ -16,3 +16,13 @@ target_link_libraries(lattice_plugins
         lattice::Registry
         lattice::Logger
 )
+
+set_target_properties(lattice_plugins PROPERTIES
+    EXPORT_NAME Plugins
+)
+
+install(
+    TARGETS lattice_plugins
+    EXPORT LatticeTargets
+    FILE_SET CXX_MODULES DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}/Lattice/modules"
+)

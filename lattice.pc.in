@@ -1,0 +1,7 @@
+prefix=@CMAKE_INSTALL_PREFIX@
+cpp_modules_dir=${prefix}/include/modules
+Name: @PROJECT_NAME@
+Description: A build engine written in modern C++ to be Simple, Fast, and Extendable.
+Version: @PROJECT_VERSION@
+Libs: -L${prefix}/lib
+Cflags: -I${prefix}/include

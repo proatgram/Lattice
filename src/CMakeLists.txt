@@ -12,6 +12,8 @@ target_link_libraries(lattice
         lattice::Logger
 )
 
+install(TARGETS lattice)
+
 add_library(lattice_lattice)
 add_library(lattice::Lattice ALIAS lattice_lattice)
 
@@ -34,6 +36,16 @@ target_link_libraries(lattice_lattice
         yaml-cpp::yaml-cpp
 )
 
+set_target_properties(lattice_lattice PROPERTIES
+    EXPORT_NAME Lattice
+)
+
+install(
+    TARGETS lattice_lattice
+    EXPORT LatticeTargets
+    FILE_SET CXX_MODULES DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}/Lattice/modules"
+)
+
 add_library(lattice_registry SHARED)
 add_library(lattice::Registry ALIAS lattice_registry)
 
@@ -46,6 +58,16 @@ target_sources(lattice_registry
             "${PROJECT_SOURCE_DIR}/modules/Registry.cppm"
 )
 
+set_target_properties(lattice_registry PROPERTIES
+    EXPORT_NAME Registry
+)
+
+install(
+    TARGETS lattice_registry
+    EXPORT LatticeTargets
+    FILE_SET CXX_MODULES DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}/Lattice/modules"
+)
+
 add_library(lattice_ifactory SHARED)
 add_library(lattice::IFactory ALIAS lattice_ifactory)
 
@@ -54,6 +76,16 @@ target_sources(lattice_ifactory
         BASE_DIRS "${PROJECT_SOURCE_DIR}/modules"
         FILES
             "${PROJECT_SOURCE_DIR}/modules/IFactory.cppm"
+)
+
+set_target_properties(lattice_ifactory PROPERTIES
+    EXPORT_NAME IFactory
+)
+
+install(
+    TARGETS lattice_ifactory
+    EXPORT LatticeTargets
+    FILE_SET CXX_MODULES DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}/Lattice/modules"
 )
 
 add_library(lattice_scheduler SHARED)
@@ -73,6 +105,24 @@ target_link_libraries(lattice_scheduler
         lattice::Object
     PRIVATE
         lattice::Logger
+)
+
+set_target_properties(lattice_scheduler PROPERTIES
+    EXPORT_NAME Scheduler
+)
+
+install(
+    TARGETS lattice_scheduler
+    EXPORT LatticeTargets
+    FILE_SET CXX_MODULES DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}/Lattice/modules"
+)
+
+install(
+    EXPORT LatticeTargets
+    FILE LatticeTargets.cmake
+    NAMESPACE lattice::
+    DESTINATION "${CMAKE_INSTALL_LIBDIR}/cmake/Lattice"
+    CXX_MODULES_DIRECTORY modules
 )
 
 add_subdirectory(Object)

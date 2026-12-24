@@ -20,3 +20,13 @@ target_link_libraries(lattice_tooling
         lattice::IFactory
         lattice::System
 )
+
+set_target_properties(lattice_tooling PROPERTIES
+    EXPORT_NAME Tooling
+)
+
+install(
+    TARGETS lattice_tooling
+    EXPORT LatticeTargets
+    FILE_SET CXX_MODULES DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}/Lattice/modules"
+)

@@ -12,8 +12,35 @@ project(Lattice
     LANGUAGES CXX
 )
 
+include(GNUInstallDirs)
+include(CMakePackageConfigHelpers)
+
 find_package(argparse REQUIRED)
 find_package(yaml-cpp REQUIRED)
 
 add_subdirectory(src)
 add_subdirectory("examples/plugin")
+
+configure_file(lattice.pc.in lattice.pc @ONLY)
+install(
+    FILES ${CMAKE_CURRENT_BINARY_DIR}/lattice.pc
+    DESTINATION "${CMAKE_INSTALL_LIBDIR}/pkgconfig"
+)
+
+configure_package_config_file(
+    "${CMAKE_CURRENT_SOURCE_DIR}/cmake/LatticeConfig.cmake.in"
+    "${CMAKE_CURRENT_BINARY_DIR}/LatticeConfig.cmake"
+    INSTALL_DESTINATION "${CMAKE_INSTALL_LIBDIR}/cmake/Lattice"
+)
+write_basic_package_version_file(
+    "${CMAKE_CURRENT_BINARY_DIR}/LatticeConfigVersion.cmake"
+    VERSION "${PROJECT_VERSION}"
+    COMPATIBILITY SameMajorVersion
+)
+
+install(
+    FILES
+        "${CMAKE_CURRENT_BINARY_DIR}/LatticeConfig.cmake"
+        "${CMAKE_CURRENT_BINARY_DIR}/LatticeConfigVersion.cmake"
+    DESTINATION "${CMAKE_INSTALL_LIBDIR}/cmake/Lattice"
+)
