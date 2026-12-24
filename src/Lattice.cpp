@@ -10,6 +10,7 @@ import Lattice.Object.IToolchain;
 import Lattice.Object.ILibrary;
 import Lattice.Object.IBinary;
 import Lattice.Object.Resolver;
+import Lattice.Object.Properties.PropertyPropagator;
 import Lattice.Plugins.Loader;
 import Lattice.Object.DependencyGraph;
 import Lattice.Logger.ILogger;
@@ -212,6 +213,8 @@ auto Lattice::Lattice::StartBuild(const std::optional<std::list<std::string>> &o
     } else {
         dependencyGraph = Object::DependencyGraph::Generate();
     }
+
+    ::Lattice::Object::Properties::PropertyPropagator::GetInstance()->PropagateAll(dependencyGraph);
 
     std::shared_ptr<Scheduler> scheduler = Scheduler::Create(dependencyGraph, numberJobs.value_or(1));
 

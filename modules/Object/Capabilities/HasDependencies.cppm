@@ -26,8 +26,6 @@ export namespace Lattice::Object::Capabilities {
              */
             auto GetPublicDependencies() const -> std::list<std::shared_ptr<Object>>;
 
-        protected:
-
             struct Dependency {
                 enum class Visibility { Public, Private };
 

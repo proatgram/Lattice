@@ -9,32 +9,22 @@ export namespace Lattice::Object::Properties {
      */
     class IProperty {
         public:
-            enum class Visibility {
-                Public,
-                Private
-            };
-
-            IProperty(Visibility visibility);
+            IProperty() = default;
             virtual ~IProperty() = default;
 
-            auto GetVisibility() const -> Visibility;
+            virtual auto operator==(const IProperty &other) const -> bool = 0;
 
-            /**
-             * @brief Additive propogation.
-             *
-             * The use of this operator overload allows properties to truly
-             * be propogated.
-             *
-             * Valid implementations of this method should add all components
-             * of the Property rhs to itself, and return a reference to `this`.
-             *
-             * @param[in] rhs Another property to inherit from.
-             *
-             * @return IProperty&
-             */
-            virtual auto operator+(const IProperty &rhs) -> IProperty& = 0;
+        protected:
+            virtual auto CreateHash() const -> std::size_t = 0;
 
-        private:
-            Visibility m_visibility;
+            friend class std::hash<IProperty>;
     };
+
 }  // export namespace Lattice::Object::Properties
+export template<>
+class std::hash<Lattice::Object::Properties::IProperty> {
+    public:
+        static inline constexpr auto operator()(const Lattice::Object::Properties::IProperty &property) noexcept -> std::size_t {
+            return property.CreateHash();
+        }
+};
