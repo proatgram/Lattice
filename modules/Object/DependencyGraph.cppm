@@ -27,7 +27,7 @@ export namespace Lattice::Object {
                     Failed
                 };
                 std::shared_ptr<Resolver> object;
-                std::list<std::shared_ptr<DependencyNode>> dependents;
+                std::list<std::pair<std::shared_ptr<DependencyNode>, int /* Dependency::Visibility */>> dependents;
 
                 std::size_t dependencyCount;
                 Status status;
@@ -79,7 +79,7 @@ export namespace Lattice::Object {
             auto Update(const std::shared_ptr<DependencyNode> &node) -> void;
 
         private:
-            auto RecursiveDependencyGraph(const std::shared_ptr<Resolver> &objectResolver, std::map<std::string, std::shared_ptr<DependencyNode>> &currentGraph, const std::optional<std::shared_ptr<DependencyNode>> &dependee = {}) -> bool;
+            auto RecursiveDependencyGraph(const std::shared_ptr<Resolver> &objectResolver, std::map<std::string, std::shared_ptr<DependencyNode>> &currentGraph, const std::optional<std::pair<std::shared_ptr<DependencyNode>, int>> &dependee = {}) -> bool;
             std::map<std::string, std::shared_ptr<DependencyNode>> m_dependencyNodesMap;
             std::list<std::shared_ptr<DependencyNode>> m_dependencyNodesSorted;
     };

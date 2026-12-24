@@ -11,7 +11,7 @@ import Lattice.Registry;
 using namespace Lattice::Object;
 
 // Goes throughand checks if this object and any other potential dependencies needs to be rebuilt.
-auto DependencyGraph::RecursiveDependencyGraph(const std::shared_ptr<Resolver> &objectResolver, std::map<std::string, std::shared_ptr<DependencyGraph::DependencyNode>> &currentGraph, const std::optional<std::shared_ptr<DependencyNode>> &dependee) -> bool {
+auto DependencyGraph::RecursiveDependencyGraph(const std::shared_ptr<Resolver> &objectResolver, std::map<std::string, std::shared_ptr<DependencyGraph::DependencyNode>> &currentGraph, const std::optional<std::pair<std::shared_ptr<DependencyNode>, int>> &dependee) -> bool {
     std::shared_ptr<Logger::TextLogger> textLogger = std::dynamic_pointer_cast<Logger::TextLogger>(Logger::ILogger::GetDefault());
     std::shared_ptr<DependencyNode> dependencyNode;
     if (!objectResolver->IsResolved() && !objectResolver->TryResolve().has_value())
@@ -23,22 +23,19 @@ auto DependencyGraph::RecursiveDependencyGraph(const std::shared_ptr<Resolver> &
     if (auto it = currentGraph.find(objectResolver->GetResolvedObject()->GetIdentifier()); it != currentGraph.end())
         dependencyNode = it->second;
     else
-        dependencyNode = std::make_shared<DependencyNode>(objectResolver, std::list<std::shared_ptr<DependencyNode>>{}, 0, DependencyNode::Status::Pending);
+        dependencyNode = std::make_shared<DependencyNode>(objectResolver, std::list<std::pair<std::shared_ptr<DependencyNode>, int>>{}, 0, DependencyNode::Status::Pending);
 
     if (auto hasDependencies = objectResolver->GetResolvedObject()->GetCapability<Capabilities::HasDependencies>().value_or(nullptr); hasDependencies) {
-        if (!hasDependencies->GetAllDependencies().empty()) {
-            for (const Capabilities::HasDependencies::Dependency &dependency : hasDependencies->GetAllDependencies()) {
-                if (RecursiveDependencyGraph(dependency.resolver, currentGraph, dependencyNode))
-                    dependencyNode->dependencyCount++;
-            }
+        for (const Capabilities::HasDependencies::Dependency &dependency : hasDependencies->GetAllDependencies()) {
+            if (RecursiveDependencyGraph(dependency.resolver, currentGraph, std::make_pair(dependencyNode, std::to_underlying(dependency.visibility))))
+                dependencyNode->dependencyCount++;
         }
     } else if (auto project = objectResolver->GetResolvedObject()->As<Project>().value_or(nullptr); project) {
         for (const auto &[id, object] : project->GetObjects()) {
-            if (RecursiveDependencyGraph(Resolver::Create({.identifier = object->GetIdentifier(), .dependee = project}), currentGraph, dependencyNode))
+            if (RecursiveDependencyGraph(Resolver::Create({.identifier = object->GetIdentifier(), .dependee = project}), currentGraph, std::make_pair(dependencyNode, std::to_underlying(Capabilities::HasDependencies::Dependency::Visibility::Public))))
                 dependencyNode->dependencyCount++;
         }
     }
-
     bool cacheDirty{true};
     if (auto cacheable = objectResolver->GetResolvedObject()->GetCapability<Capabilities::Cacheable>().value_or(nullptr); cacheable) {
         if (auto objectCache = cacheable->GetCache().value_or(nullptr); objectCache) {
@@ -48,7 +45,7 @@ auto DependencyGraph::RecursiveDependencyGraph(const std::shared_ptr<Resolver> &
 
     if (dependencyNode->dependencyCount > 0 || cacheDirty) {
         if (dependee)
-            dependencyNode->dependents.push_back(dependee.value());
+            dependencyNode->dependents.push_back(std::make_pair(dependee.value().first, dependee.value().second));
         if (dependencyNode->dependencyCount == 0)
             dependencyNode->status = DependencyNode::Status::Ready;
 
@@ -107,7 +104,7 @@ auto DependencyGraph::GetTotalObjects() const -> std::size_t {
 auto DependencyGraph::Update(const std::shared_ptr<DependencyNode> &node) -> void {
     switch (node->status) {
         case DependencyNode::Status::Finished:
-            for (const std::shared_ptr<DependencyNode> &dependent : node->dependents) {
+            for ([[maybe_unused]] const auto &[dependent, visibility] : node->dependents) {
                 dependent->dependencyCount--;
                 if (dependent->dependencyCount == 0)
                     dependent->status = DependencyNode::Status::Ready;

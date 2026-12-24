@@ -1,6 +1,7 @@
 module Lattice.Object.Properties.PropertyPropagator;
 
 import Lattice.Object.Capabilities.HasProperties;
+import Lattice.Object.Capabilities.HasDependencies;
 
 using namespace Lattice::Object::Properties;
 
@@ -21,10 +22,20 @@ auto PropertyPropagator::PropagateOne(const std::shared_ptr<DependencyGraph::Dep
 
     std::shared_ptr<Capabilities::HasProperties> nodeHasProperties = node->object->GetResolvedObject()->GetCapability<Capabilities::HasProperties>().value_or(nullptr);
 
-    for (const auto &dependent : node->dependents) {
+    for (const auto &[dependent, visibility] : node->dependents) {
         std::shared_ptr<Capabilities::HasProperties> dependentHasProperties = dependent->object->GetResolvedObject()->GetCapability<Capabilities::HasProperties>().value_or(nullptr);
         if (nodeHasProperties && dependentHasProperties) {
-            dependentHasProperties->Merge(nodeHasProperties);
+            switch (visibility) {
+                case std::to_underlying(Capabilities::HasDependencies::Dependency::Visibility::Public): {
+                    dependentHasProperties->MergePublic(nodeHasProperties);
+                    break;
+                }
+                case std::to_underlying(Capabilities::HasDependencies::Dependency::Visibility::Private): {
+                    dependentHasProperties->MergePrivate(nodeHasProperties);
+                    break;
+                }
+
+            };
         }
         PropagateOne(dependent);
     }

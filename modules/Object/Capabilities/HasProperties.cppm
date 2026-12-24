@@ -26,12 +26,22 @@ export namespace Lattice::Object::Capabilities {
             };
             virtual ~HasProperties() = default;
 
-            inline auto Merge(const std::shared_ptr<HasProperties> &other) -> void {
+            inline auto MergePublic(const std::shared_ptr<HasProperties> &other) -> void {
                 for (const auto &[index, type] : other->m_propertyStore.Public) {
                     if (m_propertyStore.Public.contains(index)) {
                         m_propertyStore.Public.at(index).insert_range(type);
                     } else {
                         m_propertyStore.Public.insert({index, type});
+                    }
+                }
+            }
+
+            inline auto MergePrivate(const std::shared_ptr<HasProperties> &other) -> void {
+                for (const auto &[index, type] : other->m_propertyStore.Public) {
+                    if (m_propertyStore.Private.contains(index)) {
+                        m_propertyStore.Private.at(index).insert_range(type);
+                    } else {
+                        m_propertyStore.Private.insert({index, type});
                     }
                 }
             }
