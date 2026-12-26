@@ -26,6 +26,12 @@ export namespace Lattice::Object::Capabilities {
             };
             virtual ~HasProperties() = default;
 
+            /**
+             * @brief Merges the public properties of an object into the public propagatable
+             * properties of this one.
+             *
+             * @param[in] other The other object.
+             */
             inline auto MergePublic(const std::shared_ptr<HasProperties> &other) -> void {
                 for (const auto &[index, type] : other->m_propertyStore.Public) {
                     if (m_propertyStore.Public.contains(index)) {
@@ -36,6 +42,12 @@ export namespace Lattice::Object::Capabilities {
                 }
             }
 
+            /**
+             * @brief Merges the public properties of an object into the private properties
+             * of this one.
+             *
+             * @param[in] other The other object.
+             */
             inline auto MergePrivate(const std::shared_ptr<HasProperties> &other) -> void {
                 for (const auto &[index, type] : other->m_propertyStore.Public) {
                     if (m_propertyStore.Private.contains(index)) {
@@ -49,14 +61,13 @@ export namespace Lattice::Object::Capabilities {
             /**
              * @brief Gets a Public Property if it exists within the Property store.
              *
-             * @tparam `T` A sub-class of IProperty.
+             * @param[in] propertyID The ID of the property.
              *
-             * @return A std::shared_ptr to the Property if it exists, std::nullopt if it doesn't.
+             * @return A set to the Property if it exists, empty if doesn't exist.
              */
-            template <typename T> requires std::is_base_of_v<Properties::IProperty, T>
-            inline auto GetPublicProperty() const -> std::unordered_set<std::shared_ptr<T>, DerefHash, DerefEq> {
+            inline auto GetPublicProperty(const std::string &propertyID) const -> std::unordered_set<std::shared_ptr<Properties::IProperty>, DerefHash, DerefEq> {
                 try {
-                    return m_propertyStore.Public.at(typeid(T));
+                    return m_propertyStore.Public.at(propertyID);
                 } catch ([[ maybe_unused ]] const std::out_of_range &err) {
                     return {};
                 }
@@ -65,35 +76,39 @@ export namespace Lattice::Object::Capabilities {
             /**
              * @brief Checks if a Public Property exists within the Property store.
              *
-             * @tparam `T` A sub-class of IProperty.
+             * @param[in] propertyID The ID of the property.
              *
              * @return true if the Property exists, false otherwise.
              */
-            template <typename T> requires std::is_base_of_v<Properties::IProperty, T>
-            inline auto HasPublicProperty() const -> bool {
-                return m_propertyStore.Public.contains(typeid(T));
+            inline auto HasPublicProperty(const std::string &propertyID) const -> bool {
+                return m_propertyStore.Public.contains(propertyID);
             }
 
-            template <typename T> requires std::is_base_of_v<Properties::IProperty, T>
-            inline auto AddPublicProperty(std::shared_ptr<T> property) -> void {
-                if (HasPublicProperty<T>())
-                    m_propertyStore.Public.at(typeid(T)).insert(property);
+            /**
+             * @brief Adds a Property to the Public section
+             *
+             * @param[in] propertyID The ID of the property.
+             *
+             * @param[in] property The property to add.
+             */
+            inline auto AddPublicProperty(const std::string &propertyID, std::shared_ptr<Properties::IProperty> property) -> void {
+                if (HasPublicProperty(propertyID))
+                    m_propertyStore.Public.at(propertyID).insert(property);
                 else
-                    m_propertyStore.Public[typeid(T)] = {property};
+                    m_propertyStore.Public[propertyID] = {property};
             }
 
         protected:
             /**
              * @brief Gets a Private Property if it exists within the Property store.
              *
-             * @tparam `T` A sub-class of IProperty.
+             * @param[in] propertyID The ID of the property.
              *
-             * @return A std::shared_ptr to the Property if it exists, std::nullopt if it doesn't.
+             * @return A set to the Property if it exists, empty if doesn't exist.
              */
-            template <typename T> requires std::is_base_of_v<Properties::IProperty, T>
-            inline auto GetPrivateProperty() const -> std::unordered_set<std::shared_ptr<T>, DerefHash, DerefEq> {
+            inline auto GetPrivateProperty(const std::string &propertyID) const -> std::unordered_set<std::shared_ptr<Properties::IProperty>, DerefHash, DerefEq> {
                 try {
-                    return m_propertyStore.Private.at(typeid(T));
+                    return m_propertyStore.Private.at(propertyID);
                 } catch ([[ maybe_unused ]] const std::out_of_range &err) {
                     return {};
                 }
@@ -102,39 +117,43 @@ export namespace Lattice::Object::Capabilities {
             /**
              * @brief Checks if a Private Property exists within the Property store.
              *
-             * @tparam `T` A sub-class of IProperty.
+             * @param[in] propertyID The ID of the property.
              *
              * @return true if the Property exists, false otherwise.
              */
-            template <typename T> requires std::is_base_of_v<Properties::IProperty, T>
-            inline auto HasPrivateProperty() const -> bool {
-                return m_propertyStore.Private.contains(typeid(T));
+            inline auto HasPrivateProperty(const std::string &propertyID) const -> bool {
+                return m_propertyStore.Private.contains(propertyID);
             }
 
-            template <typename T> requires std::is_base_of_v<Properties::IProperty, T>
-            inline auto AddPrivateProperty(std::shared_ptr<T> property) -> void {
-                if (HasPrivateProperty<T>())
-                    m_propertyStore.Private.at(typeid(T)).insert(property);
+            /**
+             * @brief Adds a Property to the Private section
+             *
+             * @param[in] propertyID The ID of the property.
+             *
+             * @param[in] property The property to add.
+             */
+            inline auto AddPrivateProperty(const std::string &propertyID, std::shared_ptr<Properties::IProperty> property) -> void {
+                if (HasPrivateProperty(propertyID))
+                    m_propertyStore.Private.at(propertyID).insert(property);
                 else
-                    m_propertyStore.Private[typeid(T)] = {property};
+                    m_propertyStore.Private[propertyID] = {property};
             }
 
             /**
              * @brief Checks if a Property exists within the Property store.
              *
-             * @tparam `T` A sub-class of IProperty.
+             * @param[in] propertyID The ID of the property.
              *
              * @return true if the Property exists, false otherwise.
              */
-            template <typename T> requires std::is_base_of_v<Properties::IProperty, T>
-            inline auto HasProperty() const -> bool {
-                return m_propertyStore.Public.contains(typeid(T)) || m_propertyStore.Private.contains(typeid(T));
+            inline auto HasProperty(const std::string &propertyID) const -> bool {
+                return m_propertyStore.Public.contains(propertyID) || m_propertyStore.Private.contains(propertyID);
             }
 
         private:
             struct PropertyStore {
-                std::map<std::type_index, std::unordered_set<std::shared_ptr<Properties::IProperty>, DerefHash, DerefEq>> Public;
-                std::map<std::type_index, std::unordered_set<std::shared_ptr<Properties::IProperty>, DerefHash, DerefEq>> Private;
+                std::map<std::string, std::unordered_set<std::shared_ptr<Properties::IProperty>, DerefHash, DerefEq>> Public;
+                std::map<std::string, std::unordered_set<std::shared_ptr<Properties::IProperty>, DerefHash, DerefEq>> Private;
             } m_propertyStore;
     };
 }  // export namespace Lattice::Object::Capabilities

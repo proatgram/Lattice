@@ -14,6 +14,8 @@ export namespace Lattice::Object::Properties {
 
             virtual auto operator==(const IProperty &other) const -> bool = 0;
 
+            virtual auto constexpr GetID() const -> std::string = 0;
+
         protected:
             virtual auto CreateHash() const -> std::size_t = 0;
 
