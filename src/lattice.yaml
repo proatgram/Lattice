@@ -23,14 +23,6 @@ Lattice:
       modules:
         public:
           - "modules/Lattice.cppm"
-
-      properties:
-        public:
-          CXX_INCLUDE_DIRS:
-            - "dir1"
-            - "dir2"
-          CXX_INCLUDE_DIR: "dir3"
-
       dependencies:
         private:
           - Plugins@Lattice

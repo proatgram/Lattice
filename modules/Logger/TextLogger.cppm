@@ -1,6 +1,6 @@
 export module Lattice.Logger.TextLogger;
 
-import Lattice.Logger.ILogger;
+export import Lattice.Logger.ILogger;
 
 export namespace Lattice::Logger {
     /**

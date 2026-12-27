@@ -23,7 +23,9 @@ export namespace Lattice::Logger {
             enum class Level {
                 Info,
                 Warn,
-                Error
+                Error,
+                // TODO: Add debug logging flags
+                Debug
             };
 
             ILogger();
@@ -81,6 +83,12 @@ export namespace Lattice::Logger {
              * @param[in] message The message to log.
              */
             auto Error(const std::string &message) -> void;
+            /**
+             * @brief Logs the given message as `Level::Debug`.
+             *
+             * @param[in] message The message to log.
+             */
+            auto Debug(const std::string &message) -> void;
         protected:
             auto EnsureLoggingThreadStarted() -> void;
             std::mutex m_mutex;

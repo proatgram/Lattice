@@ -4,6 +4,8 @@ export import std;
 
 export import Lattice.Object.Capabilities.ICapability;
 export import Lattice.Object.Properties.IProperty;
+import Lattice.Logger.TextLogger;
+import Lattice.Registry;
 
 export namespace Lattice::Object::Capabilities {
     /**
@@ -12,18 +14,6 @@ export namespace Lattice::Object::Capabilities {
      */
     class HasProperties : public ICapability {
         public:
-            struct DerefHash {
-                template <typename T>
-                auto operator()(const std::shared_ptr<T> &obj) const -> std::size_t {
-                    return std::hash<T>()(*obj);
-                }
-            };
-            struct DerefEq {
-                template <typename T>
-                auto operator()(const std::shared_ptr<T> &lhs, const std::shared_ptr<T> &rhs) const -> bool {
-                    return *lhs == *rhs;
-                }
-            };
             virtual ~HasProperties() = default;
 
             /**
@@ -33,11 +23,15 @@ export namespace Lattice::Object::Capabilities {
              * @param[in] other The other object.
              */
             inline auto MergePublic(const std::shared_ptr<HasProperties> &other) -> void {
-                for (const auto &[index, type] : other->m_propertyStore.Public) {
+                for (const auto &[index, property] : other->m_propertyStore.Public) {
                     if (m_propertyStore.Public.contains(index)) {
-                        m_propertyStore.Public.at(index).insert_range(type);
+                        if (auto err = m_propertyStore.Public.at(index)->Merge(property); !err.has_value()) {
+                            if (auto textLogger = std::dynamic_pointer_cast<Logger::TextLogger>(Logger::ILogger::GetDefault()); textLogger) {
+                                textLogger->Debug(std::format("Couldn't merge properties. Reason given: {}", err.error()));
+                            }
+                        }
                     } else {
-                        m_propertyStore.Public.insert({index, type});
+                        m_propertyStore.Public.insert({index, property});
                     }
                 }
             }
@@ -49,11 +43,15 @@ export namespace Lattice::Object::Capabilities {
              * @param[in] other The other object.
              */
             inline auto MergePrivate(const std::shared_ptr<HasProperties> &other) -> void {
-                for (const auto &[index, type] : other->m_propertyStore.Public) {
+                for (const auto &[index, property] : other->m_propertyStore.Public) {
                     if (m_propertyStore.Private.contains(index)) {
-                        m_propertyStore.Private.at(index).insert_range(type);
+                        if (auto err = m_propertyStore.Private.at(index)->Merge(property); !err.has_value()) {
+                            if (auto textLogger = std::dynamic_pointer_cast<Logger::TextLogger>(Logger::ILogger::GetDefault()); textLogger) {
+                                textLogger->Debug(std::format("Couldn't merge properties. Reason given: {}", err.error()));
+                            }
+                        }
                     } else {
-                        m_propertyStore.Private.insert({index, type});
+                        m_propertyStore.Private.insert({index, property});
                     }
                 }
             }
@@ -65,7 +63,7 @@ export namespace Lattice::Object::Capabilities {
              *
              * @return A set to the Property if it exists, empty if doesn't exist.
              */
-            inline auto GetPublicProperty(const std::string &propertyID) const -> std::unordered_set<std::shared_ptr<Properties::IProperty>, DerefHash, DerefEq> {
+            inline auto GetPublicProperty(const std::string &propertyID) const -> std::shared_ptr<Properties::IProperty> {
                 try {
                     return m_propertyStore.Public.at(propertyID);
                 } catch ([[ maybe_unused ]] const std::out_of_range &err) {
@@ -92,10 +90,14 @@ export namespace Lattice::Object::Capabilities {
              * @param[in] property The property to add.
              */
             inline auto AddPublicProperty(const std::string &propertyID, std::shared_ptr<Properties::IProperty> property) -> void {
-                if (HasPublicProperty(propertyID))
-                    m_propertyStore.Public.at(propertyID).insert(property);
-                else
-                    m_propertyStore.Public[propertyID] = {property};
+                if (HasPublicProperty(propertyID)) {
+                    if (auto err = m_propertyStore.Public.at(propertyID)->Merge(property); !err.has_value()) {
+                        if (auto textLogger = std::dynamic_pointer_cast<Logger::TextLogger>(Logger::ILogger::GetDefault()); textLogger) {
+                            textLogger->Debug(std::format("Couldn't merge properties. Reason given: {}", err.error()));
+                        }
+                    }
+                } else
+                    m_propertyStore.Public[propertyID] = property;
             }
 
         protected:
@@ -106,7 +108,7 @@ export namespace Lattice::Object::Capabilities {
              *
              * @return A set to the Property if it exists, empty if doesn't exist.
              */
-            inline auto GetPrivateProperty(const std::string &propertyID) const -> std::unordered_set<std::shared_ptr<Properties::IProperty>, DerefHash, DerefEq> {
+            inline auto GetPrivateProperty(const std::string &propertyID) const -> std::shared_ptr<Properties::IProperty> {
                 try {
                     return m_propertyStore.Private.at(propertyID);
                 } catch ([[ maybe_unused ]] const std::out_of_range &err) {
@@ -133,10 +135,14 @@ export namespace Lattice::Object::Capabilities {
              * @param[in] property The property to add.
              */
             inline auto AddPrivateProperty(const std::string &propertyID, std::shared_ptr<Properties::IProperty> property) -> void {
-                if (HasPrivateProperty(propertyID))
-                    m_propertyStore.Private.at(propertyID).insert(property);
-                else
-                    m_propertyStore.Private[propertyID] = {property};
+                if (HasPrivateProperty(propertyID)) {
+                    if (auto err = m_propertyStore.Private.at(propertyID)->Merge(property); !err.has_value()) {
+                        if (auto textLogger = std::dynamic_pointer_cast<Logger::TextLogger>(Logger::ILogger::GetDefault()); textLogger) {
+                            textLogger->Debug(std::format("Couldn't merge properties. Reason given: {}", err.error()));
+                        }
+                    }
+                } else
+                    m_propertyStore.Private[propertyID] = property;
             }
 
             /**
@@ -152,8 +158,8 @@ export namespace Lattice::Object::Capabilities {
 
         private:
             struct PropertyStore {
-                std::map<std::string, std::unordered_set<std::shared_ptr<Properties::IProperty>, DerefHash, DerefEq>> Public;
-                std::map<std::string, std::unordered_set<std::shared_ptr<Properties::IProperty>, DerefHash, DerefEq>> Private;
+                std::map<std::string, std::shared_ptr<Properties::IProperty>> Public;
+                std::map<std::string, std::shared_ptr<Properties::IProperty>> Private;
             } m_propertyStore;
     };
 }  // export namespace Lattice::Object::Capabilities

@@ -47,3 +47,6 @@ auto ILogger::Warn(const std::string &message) -> void {
 auto ILogger::Error(const std::string &message) -> void {
     Log(Level::Error, message);
 }
+auto ILogger::Debug(const std::string &message) -> void {
+    Log(Level::Debug, message);
+}
