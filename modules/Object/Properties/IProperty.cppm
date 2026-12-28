@@ -15,7 +15,7 @@ export namespace Lattice::Object::Properties {
                 friend class std::hash<IPropertyItem>;
                 public:
                     virtual ~IPropertyItem() = default;
-                    virtual auto operator==(const std::shared_ptr<IPropertyItem> &item) const -> bool = 0;
+                    virtual auto operator==(const IPropertyItem &item) const -> bool = 0;
                 protected:
                     virtual auto Hash() const -> std::size_t = 0;
             };
@@ -47,7 +47,7 @@ export namespace Lattice::Object::Properties {
             struct DerefEq {
                 template <typename T>
                 auto operator()(const std::shared_ptr<T> &lhs, const std::shared_ptr<T> &rhs) const -> bool {
-                    return *lhs == *rhs;
+                    return lhs->operator==(*rhs);
                 }
             };
 

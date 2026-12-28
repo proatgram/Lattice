@@ -3,6 +3,7 @@ module Lattice.Scheduler;
 import Lattice.Logger.ILogger;
 import Lattice.Logger.ProgressLogger;
 import Lattice.Logger.TextLogger;
+import Lattice.Object.Capabilities.Cacheable;
 
 using namespace Lattice;
 using namespace Lattice::Logger;
@@ -25,6 +26,28 @@ auto Scheduler::ReloadJobs(std::deque<Job> &jobs, const std::shared_ptr<Progress
     std::list<std::shared_ptr<Object::DependencyGraph::DependencyNode>> ready = m_dependencyGraph->GetReady();
     std::shared_ptr<SchedulableProgress> schedulableProgress = progressLogger ? progressLogger->GetProgress() : nullptr;
     for (std::shared_ptr<Object::DependencyGraph::DependencyNode> depNode : ready) {
+        std::shared_ptr<Object::Capabilities::Cacheable> cacheable = depNode->object->GetResolvedObject()->GetCapability<Object::Capabilities::Cacheable>().value_or(nullptr);
+        if (depNode->needsRebuild) {
+            for ([[maybe_unused]] const auto &[dependent, visibiltiy] : depNode->dependents) {
+                dependent->needsRebuild = true;
+            }
+        } else if (cacheable) {
+            if (auto objectCache = cacheable->GetCache().value_or(nullptr); objectCache) {
+                if (!objectCache->IsDirty()) {
+                    depNode->status = Object::DependencyGraph::DependencyNode::Status::Finished;
+                    m_dependencyGraph->Update(depNode);
+                    continue;
+                } else {
+                    for ([[maybe_unused]] const auto &[dependent, visibiltiy] : depNode->dependents) {
+                        dependent->needsRebuild = true;
+                    }
+                }
+            } else {
+                depNode->status = Object::DependencyGraph::DependencyNode::Status::Finished;
+                m_dependencyGraph->Update(depNode);
+                continue;
+            }
+        }
         std::string objectId = depNode->object->GetResolvedObject()->GetIdentifier();
         if (std::shared_ptr<Object::Capabilities::Schedulable> schedulable = depNode->object->GetResolvedObject()->GetCapability<Object::Capabilities::Schedulable>().value_or(nullptr); schedulable) {
             if (schedulable->IsComplete()) {
@@ -125,17 +148,18 @@ auto Scheduler::Start() -> std::optional<std::future<bool>> {
         {
             std::lock_guard<std::mutex> lock(stepsMutex);
 
-            if (schedulableProgress)
-                schedulableProgress->SetTotalObjects(m_dependencyGraph->GetTotalObjects());
-
             if (!ReloadJobs(jobs, progressLogger)) {
                 for (std::jthread &thread : m_workerThreads) {
                     thread.request_stop();
                 }
                 workAvailable.notify_all();
                 
+                // TODO: Replace with INFO type and throwable to catch in main
                 throw std::runtime_error("No jobs available to run.");
             }
+
+            if (schedulableProgress)
+                schedulableProgress->SetTotalObjects(m_dependencyGraph->GetTotalObjects());
 
             for (std::size_t i = 0; i < m_maxJobs; i++) {
                 m_workerThreads.emplace_back(workerFunction);

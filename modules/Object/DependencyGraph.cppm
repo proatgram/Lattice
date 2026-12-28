@@ -31,6 +31,7 @@ export namespace Lattice::Object {
 
                 std::size_t dependencyCount;
                 Status status;
+                bool needsRebuild{false};
             };
 
             friend auto operator<(const DependencyNode &lhs, const DependencyNode &rhs) -> bool {

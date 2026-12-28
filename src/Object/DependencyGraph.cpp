@@ -36,25 +36,14 @@ auto DependencyGraph::RecursiveDependencyGraph(const std::shared_ptr<Resolver> &
                 dependencyNode->dependencyCount++;
         }
     }
-    bool cacheDirty{true};
-    if (auto cacheable = objectResolver->GetResolvedObject()->GetCapability<Capabilities::Cacheable>().value_or(nullptr); cacheable) {
-        if (auto objectCache = cacheable->GetCache().value_or(nullptr); objectCache) {
-            cacheDirty = objectCache->IsDirty();
-        }
-    }
+    if (dependee)
+        dependencyNode->dependents.push_back(std::make_pair(dependee.value().first, dependee.value().second));
+    if (dependencyNode->dependencyCount == 0)
+        dependencyNode->status = DependencyNode::Status::Ready;
 
-    if (dependencyNode->dependencyCount > 0 || cacheDirty) {
-        if (dependee)
-            dependencyNode->dependents.push_back(std::make_pair(dependee.value().first, dependee.value().second));
-        if (dependencyNode->dependencyCount == 0)
-            dependencyNode->status = DependencyNode::Status::Ready;
+    currentGraph.insert({objectResolver->GetResolvedObject()->GetIdentifier(), dependencyNode});
 
-        currentGraph.insert({objectResolver->GetResolvedObject()->GetIdentifier(), dependencyNode});
-
-        return true;
-    }
-
-    return false;
+    return true;
 }
 
 DependencyGraph::DependencyGraph(Constructable, const std::optional<std::list<std::shared_ptr<Resolver>>> &objectResolvers) {
